@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulador de Conferência de Carga</title>
+<style>
+:root{
+  --navy:#0f2b46; --navy2:#173d61; --laranja:#f28c28; --amarelo:#ffd23c; --verde:#2e9e5b; --vermelho:#d64545;
+  --papel:#fbf8ef; --tinta:#1d2733; --cinza:#6b7683; --linha:#d9dee4; --fundo:#eef2f6;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--fundo);color:var(--tinta);-webkit-tap-highlight-color:transparent}
+button{font:inherit;cursor:pointer}
+.oculto{display:none!important}
+.topo{background:var(--navy);color:#fff;padding:14px 22px;display:flex;align-items:center;gap:14px}
+.topo .marca{font-weight:800;letter-spacing:.3px;font-size:18px}
+.topo .cargo{opacity:.75;font-size:14px}
+.topo .dir{margin-left:auto;font-size:13px;opacity:.8}
+main{max-width:1100px;margin:0 auto;padding:24px 18px 60px}
+.cartao{background:#fff;border-radius:16px;box-shadow:0 2px 10px rgba(15,43,70,.08);padding:28px}
+h1{font-size:28px;margin:0 0 6px;color:var(--navy)}
+h2{font-size:21px;margin:22px 0 10px;color:var(--navy)}
+p{line-height:1.55}
+.sub{color:var(--cinza);margin-top:0}
+label{display:block;font-weight:600;margin:14px 0 6px}
+input[type=text]{width:100%;padding:12px 14px;border:1.5px solid var(--linha);border-radius:10px;font-size:17px}
+input[type=text]:focus{outline:none;border-color:var(--navy2)}
+.check{display:flex;gap:10px;align-items:flex-start;margin-top:18px;font-weight:400;line-height:1.45}
+.check input{width:20px;height:20px;margin-top:2px;flex:none}
+.btn{background:var(--navy);color:#fff;border:0;border-radius:12px;padding:14px 26px;font-size:17px;font-weight:700}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn.sec{background:#fff;color:var(--navy);border:1.5px solid var(--navy)}
+.btn.verde{background:var(--verde)}
+.acoes{display:flex;gap:12px;flex-wrap:wrap;margin-top:24px;align-items:center}
+.link{background:none;border:0;color:var(--cinza);text-decoration:underline;font-size:13px;padding:6px}
+.lista{padding-left:20px;line-height:1.7}
+.aviso{background:#fff7e6;border-left:5px solid var(--laranja);padding:12px 16px;border-radius:8px;margin:16px 0}
+kbd{background:#eef1f5;border:1px solid #cfd6de;border-bottom-width:3px;border-radius:6px;padding:1px 7px;font-family:inherit;font-weight:700;font-size:.92em}
+
+/* ---------- tela da tarefa ---------- */
+#tarefa{max-width:1180px}
+.barraTempo{height:6px;background:#d7dee6;border-radius:4px;overflow:hidden;margin-bottom:14px}
+.barraTempo div{height:100%;background:var(--navy2);width:0}
+.rotuloTreino{display:inline-block;background:var(--amarelo);color:var(--navy);font-weight:800;padding:4px 12px;border-radius:20px;font-size:13px;margin-bottom:10px}
+.mesa{display:grid;grid-template-columns:1fr 1.15fr;gap:20px;align-items:stretch}
+.manifesto{background:var(--papel);border:1px solid #e6dfc8;border-radius:6px;padding:18px 20px;box-shadow:0 3px 0 #e6dfc8;font-family:"Courier New",Courier,monospace;color:#222}
+.manifesto .cab{display:flex;justify-content:space-between;border-bottom:2px dashed #b9b29c;padding-bottom:8px;margin-bottom:10px;font-weight:700;font-size:15px}
+.manifesto .meta{font-size:12.5px;color:#666;margin-bottom:8px;line-height:1.5}
+.manifesto table{width:100%;border-collapse:collapse;font-size:17px}
+.manifesto td{padding:7px 4px;border-bottom:1px dotted #cfc7ad;vertical-align:top}
+.manifesto td:first-child{color:#555;width:42%;font-size:14px;padding-top:9px}
+.manifesto td:last-child{font-weight:700;letter-spacing:.5px}
+.conteiner{background:repeating-linear-gradient(90deg,#c2522d 0 22px,#ad4724 22px 26px);border-radius:8px;padding:16px;position:relative}
+.conteiner .titulo{color:#fff;font-weight:800;letter-spacing:2px;font-size:13px;opacity:.9;margin:0 4px 10px}
+.placas{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.placa{background:#f4f4f0;border:0;border-radius:8px;padding:9px 12px 11px;text-align:left;box-shadow:0 3px 0 rgba(0,0,0,.25);position:relative;transition:transform .06s}
+.placa:hover{outline:3px solid var(--amarelo)}
+.placa:active{transform:translateY(2px)}
+.placa .n{position:absolute;right:9px;top:7px;font-size:12px;font-weight:800;color:#fff;background:var(--navy2);border-radius:5px;padding:0 6px}
+.placa .r{font-size:11px;font-weight:700;color:#7a7a72;text-transform:uppercase;letter-spacing:1px}
+.placa .v{font-family:Impact,"Arial Narrow Bold","Arial Black",sans-serif;font-size:25px;color:#151515;letter-spacing:1.2px;margin-top:2px;font-stretch:condensed}
+.placa.marcada{outline:4px solid var(--vermelho)}
+.placa.certa{outline:4px solid var(--verde)}
+.confere{width:100%;margin-top:14px;background:var(--verde);color:#fff;border:0;border-radius:12px;padding:17px;font-size:20px;font-weight:800;letter-spacing:.5px;box-shadow:0 4px 0 #1f7442}
+.confere:active{transform:translateY(2px);box-shadow:0 2px 0 #1f7442}
+.ajuda{color:var(--cinza);font-size:13.5px;text-align:center;margin-top:10px}
+.feedback{margin-top:14px;border-radius:12px;padding:14px 18px;font-size:17px;line-height:1.45}
+.feedback.ok{background:#e5f6ec;border:2px solid var(--verde)}
+.feedback.erro{background:#fdecec;border:2px solid var(--vermelho)}
+.bloqueio{pointer-events:none}
+.bloqueio .placa:not(.marcada):not(.certa),.bloqueio .manifesto td,.bloqueio .confere{opacity:.6}
+@media (max-width:760px){
+  main{padding:14px 10px 40px}
+  .cartao{padding:20px}
+  .mesa{grid-template-columns:1fr;gap:12px}
+  .manifesto{padding:12px 14px}
+  .manifesto table{font-size:15.5px}
+  .manifesto td{padding:4px 3px}
+  .placa{padding:5px 9px 7px}
+  .placa .r{font-size:10px}
+  .placa .v{font-size:18px;white-space:nowrap}
+  .placas{gap:7px}
+  .conteiner{padding:10px}
+  .conteiner .titulo{font-size:11px;margin-bottom:7px}
+  .manifesto .meta{display:none}
+  .manifesto .cab{font-size:13px;margin-bottom:4px;padding-bottom:5px}
+  .manifesto td:first-child{font-size:12.5px;padding-top:5px}
+  .confere{padding:13px;font-size:18px;margin-top:10px}
+  .topo{padding:8px 12px}.topo .marca{font-size:15px}.topo .cargo{font-size:12px}
+  .barraTempo{margin-bottom:8px}
+  .teclado{display:none}
+}
+
+/* ---------- relatório ---------- */
+.nota{display:flex;gap:22px;align-items:center;flex-wrap:wrap}
+.circulo{width:150px;height:150px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;flex:none}
+.circulo b{font-size:52px;line-height:1}
+.circulo span{font-size:13px;opacity:.9}
+.comp{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:18px}
+.comp div{background:#f4f7fa;border-radius:12px;padding:14px}
+.comp b{display:block;font-size:26px;color:var(--navy)}
+.comp small{color:var(--cinza)}
+.metricas{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:12px}
+.metricas div{border:1px solid var(--linha);border-radius:10px;padding:10px 12px}
+.metricas b{display:block;font-size:20px}
+.metricas small{color:var(--cinza);font-size:12.5px}
+table.tab{width:100%;border-collapse:collapse;font-size:14.5px;margin-top:8px}
+table.tab th{text-align:left;background:#f1f4f7;padding:8px;font-weight:700}
+table.tab td{padding:8px;border-bottom:1px solid var(--linha)}
+.alerta{background:#fdecec;border-left:5px solid var(--vermelho);padding:10px 14px;border-radius:8px;margin:6px 0}
+.okmsg{background:#e5f6ec;border-left:5px solid var(--verde);padding:10px 14px;border-radius:8px;margin:6px 0}
+.grafico{width:100%;height:auto;margin-top:6px}
+.leg{display:flex;gap:18px;font-size:13px;color:var(--cinza);margin-top:4px;flex-wrap:wrap}
+.leg i{display:inline-block;width:14px;height:4px;border-radius:2px;margin-right:6px;vertical-align:middle}
+@media (max-width:760px){.comp,.metricas{grid-template-columns:1fr 1fr}}
+@media print{
+  .topo,.semImpressao{display:none!important}
+  body{background:#fff}
+  .cartao{box-shadow:none;padding:0}
+  main{padding:0}
+}
+</style>
+</head>
+<body>
+<div class="topo">
+  <div><div class="marca" id="tEmpresa"></div><div class="cargo" id="tCargo"></div></div>
+  <div class="dir" id="tDir"></div>
+</div>
+
+<main>
+<!-- 1. identificação -->
+<section id="sIdent" class="cartao">
+  <h1>Simulador de Conferência de Carga</h1>
+  <p class="sub">Prova prática da atividade de conferente. Duração aproximada: <b id="dTotal"></b>.</p>
+  <label for="nome">Nome completo</label>
+  <input type="text" id="nome" autocomplete="name" maxlength="80">
+  <label for="doc">Documento ou nº de inscrição <span style="font-weight:400;color:var(--cinza)">(opcional)</span></label>
+  <input type="text" id="doc" maxlength="30">
+  <label class="check"><input type="checkbox" id="lgpd">
+    <span>Autorizo o uso dos meus dados e do meu desempenho nesta prova exclusivamente para este processo seletivo, conforme a Lei Geral de Proteção de Dados (LGPD).</span></label>
+  <div class="acoes">
+    <button class="btn" id="bIdent" disabled>Continuar</button>
+  </div>
+  <div class="acoes semImpressao" style="margin-top:30px"><button class="link" data-avaliador>Área do avaliador</button></div>
+</section>
+
+<!-- 2. instruções -->
+<section id="sInstr" class="cartao oculto">
+  <h1>Como funciona</h1>
+  <p>Você vai conferir contêineres no pátio. Em cada tela aparecem <b>dois lados</b>:</p>
+  <ul class="lista">
+    <li>à esquerda, o <b>Manifesto de Carga</b> (o documento);</li>
+    <li>à direita, as <b>placas do contêiner</b> que está no pátio.</li>
+  </ul>
+  <p>Compare os 6 dados. Em alguns contêineres <b>um dado está diferente</b> do manifesto (um número trocado, um destino errado, um tipo diferente…).</p>
+  <ul class="lista">
+    <li>Se <b>tudo for igual</b>: toque em <b>✔ TUDO CONFERE</b><span class="teclado"> ou aperte <kbd>Espaço</kbd></span>.</li>
+    <li>Se <b>um dado estiver diferente</b>: toque na <b>placa errada</b> do contêiner<span class="teclado"> ou aperte o número dela (<kbd>1</kbd> a <kbd>6</kbd>)</span>.</li>
+  </ul>
+  <div class="aviso">Trabalhe com <b>atenção e rapidez</b>. Liberar um contêiner errado é o erro mais grave. Cada contêiner tem um tempo máximo de <b id="dLimite"></b> segundos.</div>
+  <p>Primeiro você faz um <b>treino de <span id="dTreino"></span> contêineres</b>, com correção na hora. Depois começa a prova, que dura <b id="dProva"></b> sem pausa e sem correção.</p>
+  <div class="acoes"><button class="btn" id="bTreino">Começar o treino</button></div>
+</section>
+
+<!-- 3. tarefa (treino e prova) -->
+<section id="sTarefa" class="oculto">
+  <div class="barraTempo" id="barra"><div></div></div>
+  <span class="rotuloTreino oculto" id="rotTreino"></span>
+  <div class="mesa" id="mesa">
+    <div class="manifesto">
+      <div class="cab"><span>MANIFESTO DE CARGA</span><span id="mNum"></span></div>
+      <div class="meta" id="mMeta"></div>
+      <table id="mTab"></table>
+    </div>
+    <div>
+      <div class="conteiner">
+        <div class="titulo">CONTÊINER NO PÁTIO · TOQUE NA PLACA DIFERENTE</div>
+        <div class="placas" id="placas"></div>
+      </div>
+      <button class="confere" id="bConfere">✔ TUDO CONFERE</button>
+      <div class="ajuda teclado">Teclado: <kbd>Espaço</kbd> = tudo confere · <kbd>1</kbd>–<kbd>6</kbd> = placa diferente</div>
+    </div>
+  </div>
+  <div id="fb" class="feedback oculto"></div>
+  <div class="acoes oculto" id="fbAcoes"><button class="btn" id="bProx">Próximo ›</button></div>
+</section>
+
+<!-- 4. antes da prova -->
+<section id="sPronto" class="cartao oculto">
+  <h1>Treino concluído</h1>
+  <p id="resTreino"></p>
+  <div class="aviso">A partir de agora <b>não há correção</b> e o tempo corre sem parar por <b id="dProva2"></b>. Fique nesta tela até o fim. Sair da tela ou trocar de aba fica registrado.</div>
+  <div class="acoes"><button class="btn verde" id="bProva">Começar a prova</button><button class="btn sec" id="bRefazer">Refazer o treino</button></div>
+</section>
+
+<!-- 5. fim -->
+<section id="sFim" class="cartao oculto">
+  <h1>Prova concluída ✔</h1>
+  <p>Obrigado, <b id="fNome"></b>! Suas respostas foram registradas.</p>
+  <div id="fNota"></div>
+  <p class="sub" id="fEnvio"></p>
+  <div class="acoes semImpressao"><button class="link" data-avaliador>Área do avaliador</button></div>
+</section>
+
+<!-- 6. avaliador -->
+<section id="sPin" class="cartao oculto">
+  <h1>Área do avaliador</h1>
+  <label for="pin">PIN</label>
+  <input type="text" id="pin" inputmode="numeric" autocomplete="off" style="max-width:200px">
+  <div class="acoes"><button class="btn" id="bPin">Entrar</button><button class="btn sec" id="bPinVoltar">Voltar</button></div>
+  <p id="pinErro" style="color:var(--vermelho)"></p>
+</section>
+
+<section id="sLista" class="cartao oculto">
+  <h1>Resultados neste computador</h1>
+  <p class="sub">Os resultados ficam guardados neste navegador. Se a planilha estiver configurada, eles também são enviados para ela.</p>
+  <div id="listaRes"></div>
+  <div class="acoes semImpressao">
+    <button class="btn" id="bCsvTodos">Baixar resumo (CSV)</button>
+    <button class="btn sec" id="bNovo">Nova aplicação</button>
+    <button class="link" id="bApagar">Apagar todos os resultados deste computador</button>
+  </div>
+</section>
+
+<section id="sRel" class="cartao oculto"></section>
+</main>
+
+<script>
+/* =====================================================================
+   CONFIGURAÇÃO — ajuste aqui
+   ===================================================================== */
+const CONFIG = {
+  empresa: 'Processo Seletivo',
+  cargo: 'Conferente / Controlador de Carga',
+  blocos: 6,                 // a prova é dividida em blocos iguais (para medir a queda de desempenho)
+  segundosPorBloco: 150,     // 6 × 150 s = 15 minutos de prova
+  limitePorItem: 25,         // segundos máximos por contêiner (passou disso = omissão)
+  taxaDivergencia: 0.35,     // fração de contêineres com 1 dado diferente
+  itensTreino: 8,
+  pinAvaliador: '2580',      // TROQUE este PIN
+  mostrarNotaAoCandidato: false,
+  urlPlanilha: '',           // URL do Apps Script (opcional) — veja o guia
+  antecipacaoMs: 700,        // respostas mais rápidas que isso são consideradas chute
+  pesos: { precisao: 40, rapidez: 20, produtividade: 20, constancia: 20 },
+  referencia: {              // calibre com seus conferentes atuais
+    precisaoMin: 0.70, precisaoMax: 0.97,   // precisão abaixo do mín = 0 pts; acima do máx = pontuação cheia
+    prodMin: 3, prodMax: 10,                 // contêineres corretos por minuto
+    rapidoSeg: 4,                            // acerto em 4 s ou menos = rapidez máxima; no limite (25 s) = zero; no meio, proporcional
+    quedaMax: 0.30,                          // queda de 30% ou mais entre o início e o fim = 0 pts de constância
+    qualidadeMin: 0.50, qualidadeMax: 0.85   // abaixo de 50% de precisão, produtividade e constância não pontuam
+  }
+};
+const PARAMS = new URLSearchParams(location.search);
+if (PARAMS.has('demo')) Object.assign(CONFIG, { blocos: 3, segundosPorBloco: 30, itensTreino: 3 });
+if (+PARAMS.get('blocos') > 0) CONFIG.blocos = Math.round(+PARAMS.get('blocos'));
+if (+PARAMS.get('seg') > 0) CONFIG.segundosPorBloco = +PARAMS.get('seg');
+
+/* ===================================================================== */
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmtMin = s => { const m = Math.round(s / 60); return m >= 1 ? m + (m === 1 ? ' minuto' : ' minutos') : s + ' segundos'; };
+const pct = x => (x * 100).toFixed(1).replace('.', ',') + '%';
+const num = (x, d = 1) => (+x).toFixed(d).replace('.', ',');
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const CHAVE = 'simConferente_resultados_v1', PEND = 'simConferente_pendentes_v1';
+
+function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+let rnd = Math.random;
+const ri = (a, b) => a + Math.floor(rnd() * (b - a + 1));
+const pick = arr => arr[Math.floor(rnd() * arr.length)];
+
+/* ---------- geração dos contêineres ---------- */
+const DONOS = ['MSCU','MAEU','CMAU','HLXU','TGHU','SEGU','TCNU','GESU','ONEU','ZIMU','EGHU','BMOU','TRHU','FCIU'];
+const PARES_PORTO = [['SANTOS','SANTANA'],['ITAJAÍ','ITAGUAÍ'],['RIO GRANDE','RIO DE JANEIRO'],['PARANAGUÁ','PARNAÍBA'],
+  ['VITÓRIA','VILA DO CONDE'],['NAVEGANTES','NATAL'],['MANAUS','MACEIÓ'],['PECÉM','PELOTAS'],['SÃO FRANCISCO DO SUL','SÃO SEBASTIÃO'],
+  ['IMBITUBA','ITAQUI'],['SUAPE','SALVADOR'],['FORTALEZA','FOZ DO IGUAÇU']];
+const TIPOS = ["20' DC","40' DC","40' HC","20' RF","40' RF","20' OT","40' FR","45' HC"];
+const NAVIOS = ['MV ATLÂNTICO SUL','MV PROSPERIDADE I','MV MAR DE OURO','MV ESTRELA DO NORTE','MV CABO BRANCO','MV BAÍA AZUL'];
+const CAMPOS = [
+  { id: 'cont', rot: 'Contêiner' }, { id: 'lacre', rot: 'Lacre' }, { id: 'dest', rot: 'Destino' },
+  { id: 'peso', rot: 'Peso bruto' }, { id: 'vol', rot: 'Volumes' }, { id: 'tipo', rot: 'Tipo' }
+];
+const SEMELHANTE = { '0':'8','8':'3','3':'8','1':'7','7':'1','5':'6','6':'5','2':'7','4':'9','9':'4' };
+const digitos = n => Array.from({ length: n }, () => ri(0, 9)).join('');
+const milhar = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+function portoAleatorio() { const p = pick(PARES_PORTO); return rnd() < .5 ? p[0] : p[1]; }
+function portoParecido(d) { for (const p of PARES_PORTO) { if (p[0] === d) return p[1]; if (p[1] === d) return p[0]; } return 'SANTOS'; }
+
+function mudaDigitos(s, ini = 0) {
+  const idx = []; for (let i = ini; i < s.length; i++) if (/\d/.test(s[i])) idx.push(i);
+  const trocas = idx.filter((i, k) => k < idx.length - 1 && idx[k + 1] === i + 1 && s[i] !== s[i + 1]);
+  const a = s.split('');
+  if (trocas.length && rnd() < 0.55) { const i = pick(trocas); [a[i], a[i + 1]] = [a[i + 1], a[i]]; }
+  else { const i = pick(idx); a[i] = SEMELHANTE[a[i]]; }
+  return a.join('');
+}
+function divergir(campo, v) {
+  let n = v, t = 0;
+  while (n === v && t++ < 20) {
+    switch (campo) {
+      case 'cont': n = rnd() < .12 ? v.replace(/^(\w)(\w)/, (m, a, b) => a + (b === 'M' ? 'N' : b === 'C' ? 'G' : b === 'S' ? 'B' : 'M')) : mudaDigitos(v, 5); break;
+      case 'lacre': n = mudaDigitos(v, 3); break;
+      case 'dest': n = portoParecido(v); break;
+      case 'peso': n = mudaDigitos(v); break;
+      case 'vol': n = mudaDigitos(v); break;
+      case 'tipo': n = rnd() < .5 ? v.replace(/^(\d\d)/, m => m === '20' ? '40' : '20') : v.replace(/DC|HC|RF|OT|FR/, m => ({ DC: 'HC', HC: 'DC', RF: 'DC', OT: 'FR', FR: 'OT' })[m]); break;
+    }
+  }
+  return n;
+}
+function novoItem(n) {
+  const vol = ri(40, 980);
+  const m = {
+    cont: pick(DONOS) + ' ' + digitos(6) + '-' + ri(0, 9),
+    lacre: 'LC ' + ri(1, 9) + digitos(6),
+    dest: portoAleatorio(),
+    peso: milhar(ri(8, 30) * 1000 + ri(0, 99) * 10) + ' kg',
+    vol: vol + (vol > 500 ? ' sc' : ' cx'),
+    tipo: pick(TIPOS)
+  };
+  const c = { ...m };
+  let campoDiv = -1;
+  if (rnd() < CONFIG.taxaDivergencia) { campoDiv = ri(0, 5); const id = CAMPOS[campoDiv].id; c[id] = divergir(id, m[id]); }
+  return {
+    n, m, c, campoDiv,
+    meta: { navio: pick(NAVIOS), viagem: ri(100, 999) + (rnd() < .5 ? 'N' : 'S'), booking: 'BK' + digitos(8), berco: 'Berço ' + ri(1, 4) }
+  };
+}
+
+/* ---------- estado ---------- */
+const S = { cand: null, modo: null, item: null, tItem: 0, respostas: [], t0: 0, timerItem: null, timerProva: null, fim: 0, saidas: 0, msFora: 0, tSaiu: 0, travado: false, seed: 0, contTreino: 0 };
+
+function mostrar(id) {
+  ['sIdent','sInstr','sTarefa','sPronto','sFim','sPin','sLista','sRel'].forEach(s => $('#' + s).classList.toggle('oculto', s !== id));
+  window.scrollTo(0, 0);
+}
+
+/* ---------- tela inicial ---------- */
+$('#tEmpresa').textContent = CONFIG.empresa;
+$('#tCargo').textContent = CONFIG.cargo;
+const durProva = CONFIG.blocos * CONFIG.segundosPorBloco;
+$('#dTotal').textContent = fmtMin(durProva + 180);
+$('#dProva').textContent = fmtMin(durProva);
+$('#dProva2').textContent = fmtMin(durProva);
+$('#dLimite').textContent = CONFIG.limitePorItem;
+$('#dTreino').textContent = CONFIG.itensTreino;
+if (PARAMS.has('demo')) $('#tDir').textContent = 'MODO DEMONSTRAÇÃO (prova curta)';
+
+const validarIdent = () => $('#bIdent').disabled = !($('#nome').value.trim().length >= 3 && $('#lgpd').checked);
+$('#nome').addEventListener('input', validarIdent);
+$('#lgpd').addEventListener('change', validarIdent);
+$('#bIdent').onclick = () => {
+  S.cand = { nome: $('#nome').value.trim(), doc: $('#doc').value.trim() };
+  mostrar('sInstr');
+};
+$('#bTreino').onclick = iniciarTreino;
+$('#bRefazer').onclick = iniciarTreino;
+$('#bProva').onclick = iniciarProva;
+
+/* ---------- desenho do item ---------- */
+function desenhar(item) {
+  $('#mNum').textContent = 'Nº ' + String(4000 + item.n).padStart(5, '0');
+  $('#mMeta').innerHTML = `${esc(item.meta.navio)} · Viagem ${item.meta.viagem}<br>${item.meta.booking} · ${item.meta.berco}`;
+  $('#mTab').innerHTML = CAMPOS.map(c => `<tr><td>${c.rot}</td><td>${esc(item.m[c.id])}</td></tr>`).join('');
+  $('#placas').innerHTML = CAMPOS.map((c, i) => `<button class="placa" data-i="${i}"><span class="n">${i + 1}</span><div class="r">${c.rot}</div><div class="v">${esc(item.c[c.id])}</div></button>`).join('');
+  $$('#placas .placa').forEach(b => b.onclick = () => responder(+b.dataset.i));
+}
+$('#bConfere').onclick = () => responder(-1);
+document.addEventListener('keydown', e => {
+  if ($('#sTarefa').classList.contains('oculto') || S.travado) {
+    if (!$('#fbAcoes').classList.contains('oculto') && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); $('#bProx').click(); }
+    return;
+  }
+  if (e.repeat) return;
+  if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); responder(-1); }
+  else if (/^[1-6]$/.test(e.key)) { e.preventDefault(); responder(+e.key - 1); }
+});
+
+function proximoItem() {
+  if (S.modo !== 'treino' && S.modo !== 'prova') return;
+  S.item = novoItem(S.respostas.length + 1);
+  desenhar(S.item);
+  S.travado = false;
+  $('#mesa').classList.remove('bloqueio');
+  S.tItem = performance.now();
+  clearTimeout(S.timerItem);
+  S.timerItem = setTimeout(() => responder(null), CONFIG.limitePorItem * 1000);
+}
+
+/* resposta: -1 = tudo confere, 0..5 = placa marcada, null = tempo esgotado */
+function responder(r) {
+  if (S.travado || !S.item || (S.modo !== 'treino' && S.modo !== 'prova')) return;
+  const agora = performance.now();
+  if (S.modo === 'prova' && agora >= S.fim) return; // o item que estava na tela quando o tempo acabou não conta
+  S.travado = true;
+  clearTimeout(S.timerItem);
+  const it = S.item, rt = Math.round(agora - S.tItem);
+  let correto, erro = '';
+  if (r === null) { correto = false; erro = 'omissao'; }
+  else if (it.campoDiv < 0) { correto = r === -1; if (!correto) erro = 'falso_alarme'; }
+  else if (r === -1) { correto = false; erro = 'nao_detectada'; }
+  else { correto = r === it.campoDiv; if (!correto) erro = 'campo_errado'; }
+  if (correto && rt < CONFIG.antecipacaoMs) { correto = false; erro = 'antecipacao'; }
+  const reg = {
+    n: it.n, bloco: S.modo === 'prova' ? Math.min(CONFIG.blocos - 1, Math.floor((S.tItem - S.t0) / (CONFIG.segundosPorBloco * 1000))) : -1,
+    inicio_s: S.modo === 'prova' ? +((S.tItem - S.t0) / 1000).toFixed(2) : 0,
+    divergente: it.campoDiv >= 0, campo: it.campoDiv >= 0 ? CAMPOS[it.campoDiv].rot : '',
+    resposta: r === null ? 'sem resposta' : r === -1 ? 'confere' : CAMPOS[r].rot,
+    correto, erro, rt
+  };
+  S.respostas.push(reg);
+  if (S.modo === 'treino') mostrarFeedback(it, r, reg);
+  else { $('#mesa').classList.add('bloqueio'); setTimeout(proximoItem, 220); }
+}
+
+/* ---------- treino ---------- */
+function iniciarTreino() {
+  rnd = Math.random;
+  S.modo = 'treino'; S.respostas = [];
+  mostrar('sTarefa');
+  $('#barra').classList.add('oculto');
+  $('#rotTreino').classList.remove('oculto');
+  atualizarRotTreino();
+  $('#fb').classList.add('oculto'); $('#fbAcoes').classList.add('oculto');
+  proximoItem();
+}
+function atualizarRotTreino() { $('#rotTreino').textContent = `TREINO · ${S.respostas.length + 1} de ${CONFIG.itensTreino}`; }
+function mostrarFeedback(it, r, reg) {
+  $('#mesa').classList.add('bloqueio');
+  const placas = $$('#placas .placa');
+  if (r !== null && r >= 0) placas[r].classList.add('marcada');
+  if (it.campoDiv >= 0) placas[it.campoDiv].classList.add('certa');
+  let msg;
+  const dif = it.campoDiv >= 0 ? `<b>${CAMPOS[it.campoDiv].rot}</b>: no manifesto está <b>${esc(it.m[CAMPOS[it.campoDiv].id])}</b> e no contêiner está <b>${esc(it.c[CAMPOS[it.campoDiv].id])}</b>.` : '';
+  if (reg.correto) msg = it.campoDiv >= 0 ? `✔ Muito bem! Você achou a diferença no ${dif}` : '✔ Correto! Todos os dados conferem.';
+  else if (reg.erro === 'omissao') msg = `⏱ O tempo acabou. ${it.campoDiv >= 0 ? 'A diferença estava no ' + dif : 'Todos os dados conferiam.'}`;
+  else if (reg.erro === 'nao_detectada') msg = `✖ Este contêiner tinha uma diferença no ${dif} Liberar um contêiner errado é o erro mais grave.`;
+  else if (reg.erro === 'falso_alarme') msg = '✖ Todos os dados conferiam. Este contêiner podia ser liberado.';
+  else if (reg.erro === 'antecipacao') msg = '✖ Resposta rápida demais para ter conferido os 6 dados. Confira com calma.';
+  else msg = `✖ A placa marcada estava certa. A diferença estava no ${dif}`;
+  const fb = $('#fb'); fb.className = 'feedback ' + (reg.correto ? 'ok' : 'erro'); fb.innerHTML = msg;
+  $('#fbAcoes').classList.remove('oculto');
+  $('#bProx').focus();
+}
+$('#bProx').onclick = () => {
+  $('#fb').classList.add('oculto'); $('#fbAcoes').classList.add('oculto');
+  if (S.respostas.length >= CONFIG.itensTreino) {
+    const ac = S.respostas.filter(r => r.correto).length;
+    $('#resTreino').innerHTML = `Você acertou <b>${ac} de ${S.respostas.length}</b> no treino.`;
+    mostrar('sPronto');
+  } else { atualizarRotTreino(); proximoItem(); }
+};
+
+/* ---------- prova ---------- */
+function iniciarProva() {
+  S.seed = (Date.now() ^ (Math.random() * 1e9)) >>> 0;
+  rnd = mulberry32(S.seed);
+  S.modo = 'prova'; S.respostas = []; S.saidas = 0; S.msFora = 0; S.tSaiu = 0;
+  S.dataInicio = new Date();
+  mostrar('sTarefa');
+  $('#barra').classList.remove('oculto');
+  $('#rotTreino').classList.add('oculto');
+  $('#fb').classList.add('oculto'); $('#fbAcoes').classList.add('oculto');
+  try { document.documentElement.requestFullscreen?.().catch(() => {}); } catch (e) {}
+  S.t0 = performance.now(); S.fim = S.t0 + durProva * 1000;
+  const barra = $('#barra div');
+  clearInterval(S.timerProva);
+  S.timerProva = setInterval(() => {
+    const p = (performance.now() - S.t0) / (durProva * 1000);
+    barra.style.width = Math.min(100, p * 100) + '%';
+    if (p >= 1) encerrarProva();
+  }, 250);
+  proximoItem();
+}
+document.addEventListener('visibilitychange', () => {
+  if (S.modo !== 'prova') return;
+  if (document.hidden) { S.saidas++; S.tSaiu = performance.now(); }
+  else if (S.tSaiu) { S.msFora += performance.now() - S.tSaiu; S.tSaiu = 0; }
+});
+window.addEventListener('beforeunload', e => { if (S.modo === 'prova') { e.preventDefault(); e.returnValue = ''; } });
+
+function encerrarProva() {
+  if (S.modo !== 'prova') return;
+  clearInterval(S.timerProva); clearTimeout(S.timerItem);
+  S.modo = 'fim'; S.item = null;
+  if (S.tSaiu) { S.msFora += performance.now() - S.tSaiu; S.tSaiu = 0; }
+  try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) {}
+  const res = calcular({
+    candidato: S.cand, data: S.dataInicio.toISOString(), seed: S.seed,
+    config: { blocos: CONFIG.blocos, segundosPorBloco: CONFIG.segundosPorBloco, limitePorItem: CONFIG.limitePorItem, taxaDivergencia: CONFIG.taxaDivergencia, demo: PARAMS.has('demo') },
+    saidasDaTela: S.saidas, segundosForaDaTela: Math.round(S.msFora / 1000),
+    dispositivo: (matchMedia('(pointer:coarse)').matches ? 'toque' : 'mouse/teclado') + ` · ${screen.width}×${screen.height}`,
+    itens: S.respostas
+  });
+  res.id = 'R' + Date.now().toString(36).toUpperCase();
+  salvar(res);
+  enviarPlanilha(res);
+  $('#fNome').textContent = S.cand.nome.split(' ')[0];
+  $('#fNota').innerHTML = CONFIG.mostrarNotaAoCandidato ? `<div class="nota">${circuloNota(res)}</div>` : '';
+  $('#fEnvio').textContent = 'Avise o responsável pela aplicação que você terminou.';
+  mostrar('sFim');
+}
+
+/* ---------- cálculo da nota ---------- */
+function med(a) { if (!a.length) return 0; const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; }
+function metricas(itens, minutos) {
+  const n = itens.length, ac = itens.filter(i => i.correto).length;
+  const cont = e => itens.filter(i => i.erro === e).length;
+  const naoDet = cont('nao_detectada');
+  const div = itens.filter(i => i.divergente).length;
+  return {
+    itens: n, corretos: ac,
+    // cada divergência não detectada (contêiner errado liberado) pesa como 2 erros
+    precisao: n ? ac / (n + naoDet) : 0,
+    acertoSimples: n ? ac / n : 0,
+    produtividade: minutos ? ac / minutos : 0,
+    itensPorMin: minutos ? n / minutos : 0,
+    tempoMedianoAcerto: Math.round(med(itens.filter(i => i.correto).map(i => i.rt))),
+    // índice de rapidez: média, entre os acertos, de quanto antes do limite a resposta veio (1 = muito rápido, 0 = no limite)
+    rapidez: (() => { const a = itens.filter(i => i.correto); if (!a.length) return 0; const L = CONFIG.limitePorItem * 1000, F = CONFIG.referencia.rapidoSeg * 1000; return a.reduce((s, i) => s + clamp((L - i.rt) / (L - F)), 0) / a.length; })(),
+    tempoMedio: Math.round(n ? itens.filter(i => i.erro !== 'omissao').reduce((s, i) => s + i.rt, 0) / Math.max(1, n - cont('omissao')) : 0),
+    divergencias: div, detectadas: itens.filter(i => i.divergente && i.correto).length,
+    naoDetectadas: naoDet, falsosAlarmes: cont('falso_alarme'), campoErrado: cont('campo_errado'),
+    omissoes: cont('omissao'), antecipacoes: cont('antecipacao')
+  };
+}
+function calcular(r) {
+  const R = CONFIG.referencia, P = CONFIG.pesos, B = r.config.blocos, minB = r.config.segundosPorBloco / 60;
+  const geral = metricas(r.itens, B * minB);
+  const blocos = [];
+  for (let b = 0; b < B; b++) blocos.push(metricas(r.itens.filter(i => i.bloco === b), minB));
+  const k = Math.max(1, Math.floor(B / 3));
+  const ini = metricas(r.itens.filter(i => i.bloco < k), k * minB);
+  const fim = metricas(r.itens.filter(i => i.bloco >= B - k), k * minB);
+  const quedaPrec = ini.precisao > 0 ? Math.max(0, (ini.precisao - fim.precisao) / ini.precisao) : 0;
+  const quedaProd = ini.produtividade > 0 ? Math.max(0, (ini.produtividade - fim.produtividade) / ini.produtividade) : 0;
+  const aumentoTempo = ini.tempoMedianoAcerto > 0 ? (fim.tempoMedianoAcerto - ini.tempoMedianoAcerto) / ini.tempoMedianoAcerto : 0;
+  const queda = (quedaPrec + quedaProd) / 2;
+  const qualidade = clamp((geral.precisao - R.qualidadeMin) / (R.qualidadeMax - R.qualidadeMin));
+  const pPrec = P.precisao * clamp((geral.precisao - R.precisaoMin) / (R.precisaoMax - R.precisaoMin));
+  const pRap = P.rapidez * geral.rapidez * qualidade;
+  const pProd = P.produtividade * clamp((geral.produtividade - R.prodMin) / (R.prodMax - R.prodMin)) * qualidade;
+  const pConst = P.constancia * clamp(1 - queda / R.quedaMax) * qualidade;
+  const nota = Math.round(pPrec + pRap + pProd + pConst);
+  const alertas = [];
+  if (geral.naoDetectadas) alertas.push(`${geral.naoDetectadas} contêiner(es) com divergência foram liberados como "confere" (erro crítico).`);
+  if (geral.itens && geral.omissoes / geral.itens > 0.05) alertas.push(`${geral.omissoes} contêiner(es) ficaram sem resposta dentro do tempo limite.`);
+  if (geral.antecipacoes >= 3) alertas.push(`${geral.antecipacoes} respostas rápidas demais (menos de ${CONFIG.antecipacaoMs} ms): possível chute.`);
+  if (r.saidasDaTela) alertas.push(`Saiu da tela ou trocou de aba ${r.saidasDaTela} vez(es), por ${r.segundosForaDaTela} s no total.`);
+  if (queda >= R.quedaMax * 0.5) alertas.push(`Queda de desempenho no fim da prova: precisão −${pct(quedaPrec)}, produtividade −${pct(quedaProd)}.`);
+  if (aumentoTempo > 0.25) alertas.push(`O tempo de resposta aumentou ${pct(aumentoTempo)} do início para o fim.`);
+  if (geral.itens < 10) alertas.push('Poucos contêineres respondidos: resultado pouco confiável.');
+  // erros por campo
+  const porCampo = CAMPOS.map(c => {
+    const its = r.itens.filter(i => i.campo === c.rot);
+    return { campo: c.rot, total: its.length, perdidas: its.filter(i => !i.correto).length };
+  });
+  return Object.assign(r, {
+    nota, classe: nota >= 85 ? 'Excelente' : nota >= 70 ? 'Bom' : nota >= 55 ? 'Regular' : 'Abaixo do esperado',
+    partes: { precisao: +pPrec.toFixed(1), rapidez: +pRap.toFixed(1), produtividade: +pProd.toFixed(1), constancia: +pConst.toFixed(1) },
+    geral, blocos, inicio: ini, final: fim,
+    quedaPrecisao: quedaPrec, quedaProdutividade: quedaProd, aumentoTempo, porCampo, alertas
+  });
+}
+
+/* ---------- armazenamento ---------- */
+function lerTodos() { try { return JSON.parse(localStorage.getItem(CHAVE) || '[]'); } catch (e) { return []; } }
+function salvar(res) {
+  try { const t = lerTodos(); t.push(res); localStorage.setItem(CHAVE, JSON.stringify(t)); }
+  catch (e) { console.warn('não foi possível salvar', e); }
+  S.ultimo = res;
+}
+
+/* ---------- envio para Google Planilhas ---------- */
+function resumoPlano(res) {
+  const g = res.geral;
+  return {
+    id: res.id, data: new Date(res.data).toLocaleString('pt-BR'), nome: res.candidato.nome, documento: res.candidato.doc,
+    nota: res.nota, classificacao: res.classe,
+    pts_precisao: res.partes.precisao, pts_rapidez: res.partes.rapidez ?? '', pts_produtividade: res.partes.produtividade, pts_constancia: res.partes.constancia,
+    conteineres: g.itens, corretos: g.corretos, precisao_pct: +(g.precisao * 100).toFixed(1),
+    corretos_por_min: +g.produtividade.toFixed(2), tempo_mediano_acerto_ms: g.tempoMedianoAcerto, indice_rapidez_pct: +((g.rapidez || 0) * 100).toFixed(1),
+    divergencias: g.divergencias, nao_detectadas: g.naoDetectadas, falsos_alarmes: g.falsosAlarmes,
+    campo_errado: g.campoErrado, omissoes: g.omissoes, antecipacoes: g.antecipacoes,
+    queda_precisao_pct: +(res.quedaPrecisao * 100).toFixed(1), queda_produtividade_pct: +(res.quedaProdutividade * 100).toFixed(1),
+    aumento_tempo_pct: +(res.aumentoTempo * 100).toFixed(1),
+    saidas_da_tela: res.saidasDaTela, segundos_fora: res.segundosForaDaTela, dispositivo: res.dispositivo,
+    duracao_min: +(res.config.blocos * res.config.segundosPorBloco / 60).toFixed(1), demo: res.config.demo ? 'sim' : 'não',
+    alertas: res.alertas.join(' | ')
+  };
+}
+function enviarPlanilha(res) {
+  if (!CONFIG.urlPlanilha) return;
+  const payload = {
+    resumo: resumoPlano(res),
+    blocos: res.blocos.map((b, i) => ({ id: res.id, nome: res.candidato.nome, bloco: i + 1, conteineres: b.itens, corretos: b.corretos,
+      precisao_pct: +(b.precisao * 100).toFixed(1), corretos_por_min: +b.produtividade.toFixed(2), tempo_mediano_ms: b.tempoMedianoAcerto,
+      nao_detectadas: b.naoDetectadas, falsos_alarmes: b.falsosAlarmes, omissoes: b.omissoes }))
+  };
+  const pend = (() => { try { return JSON.parse(localStorage.getItem(PEND) || '[]'); } catch (e) { return []; } })();
+  pend.push(payload); localStorage.setItem(PEND, JSON.stringify(pend));
+  enviarPendentes();
+}
+async function enviarPendentes() {
+  if (!CONFIG.urlPlanilha) return;
+  let pend; try { pend = JSON.parse(localStorage.getItem(PEND) || '[]'); } catch (e) { return; }
+  const resta = [];
+  for (const p of pend) {
+    try { await fetch(CONFIG.urlPlanilha, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(p) }); }
+    catch (e) { resta.push(p); }
+  }
+  localStorage.setItem(PEND, JSON.stringify(resta));
+}
+enviarPendentes();
+
+/* ---------- área do avaliador ---------- */
+$$('[data-avaliador]').forEach(b => b.onclick = () => { $('#pin').value = ''; $('#pinErro').textContent = ''; S.voltar = $('#sFim').classList.contains('oculto') ? 'sIdent' : 'sFim'; mostrar('sPin'); $('#pin').focus(); });
+$('#bPinVoltar').onclick = () => mostrar(S.voltar || 'sIdent');
+$('#pin').addEventListener('keydown', e => { if (e.key === 'Enter') $('#bPin').click(); });
+$('#bPin').onclick = () => {
+  if ($('#pin').value.trim() !== CONFIG.pinAvaliador) { $('#pinErro').textContent = 'PIN incorreto.'; return; }
+  S.avaliador = true; abrirLista();
+};
+function abrirLista() {
+  const t = lerTodos().slice().reverse();
+  $('#listaRes').innerHTML = t.length ? `<table class="tab"><tr><th>Data</th><th>Candidato</th><th>Nota</th><th>Classificação</th><th></th></tr>` +
+    t.map(r => `<tr><td>${new Date(r.data).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}${r.config.demo ? ' <small>(demo)</small>' : ''}</td><td>${esc(r.candidato.nome)}</td><td><b>${r.nota}</b></td><td>${r.classe}</td><td><button class="btn sec" style="padding:6px 14px;font-size:14px" data-ver="${r.id}">Ver relatório</button></td></tr>`).join('') + '</table>'
+    : '<p>Nenhum resultado guardado neste navegador ainda.</p>';
+  $$('[data-ver]').forEach(b => b.onclick = () => abrirRelatorio(lerTodos().find(r => r.id === b.dataset.ver)));
+  mostrar('sLista');
+}
+$('#bNovo').onclick = () => { S.avaliador = false; $('#nome').value = ''; $('#doc').value = ''; $('#lgpd').checked = false; validarIdent(); mostrar('sIdent'); };
+$('#bApagar').onclick = () => { if (confirm('Apagar todos os resultados guardados neste computador? Esta ação não pode ser desfeita.')) { localStorage.removeItem(CHAVE); abrirLista(); } };
+$('#bCsvTodos').onclick = () => {
+  const t = lerTodos(); if (!t.length) return;
+  const linhas = t.map(resumoPlano); const cab = Object.keys(linhas[0]);
+  baixarCsv('resultados_conferente.csv', [cab, ...linhas.map(l => cab.map(k => l[k]))]);
+};
+function baixarCsv(nome, linhas) {
+  const csv = '﻿' + linhas.map(l => l.map(v => { v = v == null ? '' : typeof v === 'number' ? String(v).replace('.', ',') : String(v); return /[;"\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(';')).join('\r\n');
+  if (window.claude && window.claude.use) {   // quando aberto como página publicada no Claude
+    window.claude.use('downloads').then(d => d ? d.save({ filename: nome, data: csv }).catch(() => {}) : baixarLink(nome, csv));
+    return;
+  }
+  baixarLink(nome, csv);
+}
+function baixarLink(nome, csv) {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })); a.download = nome; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+
+function corNota(n) { return n >= 85 ? '#2e9e5b' : n >= 70 ? '#3b7dd8' : n >= 55 ? '#e0a019' : '#d64545'; }
+function circuloNota(r) { return `<div class="circulo" style="background:${corNota(r.nota)}"><b>${r.nota}</b><span>de 100</span></div><div><div style="font-size:24px;font-weight:800;color:${corNota(r.nota)}">${r.classe}</div></div>`; }
+
+function grafico(r) {
+  const B = r.blocos.length, Wd = 640, Hd = 230, ml = 46, mr = 46, mt = 16, mb = 34;
+  const x = i => ml + (B === 1 ? (Wd - ml - mr) / 2 : i * (Wd - ml - mr) / (B - 1));
+  const yP = v => mt + (1 - v) * (Hd - mt - mb);
+  const maxProd = Math.max(CONFIG.referencia.prodMax, ...r.blocos.map(b => b.produtividade)) * 1.1;
+  const yQ = v => mt + (1 - v / maxProd) * (Hd - mt - mb);
+  const linha = (f, cor, tr = '') => `<polyline fill="none" stroke="${cor}" stroke-width="3" ${tr} points="${r.blocos.map((b, i) => x(i) + ',' + f(b)).join(' ')}"/>` +
+    r.blocos.map((b, i) => `<circle cx="${x(i)}" cy="${f(b)}" r="4.5" fill="${cor}"/>`).join('');
+  let g = `<svg class="grafico" viewBox="0 0 ${Wd} ${Hd}" font-family="system-ui,Arial" font-size="12">`;
+  for (let v = 0; v <= 1.001; v += .25) g += `<line x1="${ml}" x2="${Wd - mr}" y1="${yP(v)}" y2="${yP(v)}" stroke="#e3e8ee"/><text x="${ml - 6}" y="${yP(v) + 4}" text-anchor="end" fill="#2e9e5b">${Math.round(v * 100)}%</text>`;
+  for (let k = 0; k <= 4; k++) { const v = maxProd * k / 4; g += `<text x="${Wd - mr + 6}" y="${yQ(v) + 4}" fill="#3b7dd8">${num(v, 1)}</text>`; }
+  r.blocos.forEach((b, i) => g += `<text x="${x(i)}" y="${Hd - 12}" text-anchor="middle" fill="#6b7683">Bloco ${i + 1}</text>`);
+  g += linha(b => yP(b.precisao), '#2e9e5b') + linha(b => yQ(b.produtividade), '#3b7dd8', 'stroke-dasharray="7 5"');
+  return g + '</svg><div class="leg"><span><i style="background:#2e9e5b"></i>Precisão (eixo esquerdo)</span><span><i style="background:#3b7dd8"></i>Corretos por minuto (eixo direito)</span></div>';
+}
+
+function abrirRelatorio(r) {
+  if (!r) return;
+  const g = r.geral, minB = r.config.segundosPorBloco / 60;
+  const seta = (v, inv) => v > 0.001 ? `<span style="color:${inv ? '#d64545' : '#d64545'}">▼ ${pct(v)}</span>` : '<span style="color:#2e9e5b">estável</span>';
+  $('#sRel').innerHTML = `
+  <div class="acoes semImpressao" style="margin-top:0"><button class="btn sec" id="rVoltar">‹ Voltar</button><button class="btn sec" id="rImp">Imprimir / PDF</button><button class="btn sec" id="rCsv">Baixar respostas (CSV)</button></div>
+  <h1 style="margin-top:18px">Relatório da prova de conferência</h1>
+  <p class="sub">${esc(r.candidato.nome)}${r.candidato.doc ? ' · ' + esc(r.candidato.doc) : ''} · ${new Date(r.data).toLocaleString('pt-BR')} · ${esc(CONFIG.cargo)} · código ${r.id}${r.config.demo ? ' · <b>DEMONSTRAÇÃO</b>' : ''}</p>
+  <div class="nota">${circuloNota(r)}</div>
+  <div class="comp">
+    <div><small>Precisão</small><b>${num(r.partes.precisao)} <small>/ ${CONFIG.pesos.precisao}</small></b><small>acertos, com erro crítico pesando dobrado</small></div>
+    <div><small>Tempo de resposta</small><b>${num(r.partes.rapidez ?? 0)} <small>/ ${CONFIG.pesos.rapidez}</small></b><small>quanto mais rápido cada acerto, mais pontos</small></div>
+    <div><small>Produtividade</small><b>${num(r.partes.produtividade)} <small>/ ${CONFIG.pesos.produtividade}</small></b><small>contêineres corretos por minuto</small></div>
+    <div><small>Constância</small><b>${num(r.partes.constancia)} <small>/ ${CONFIG.pesos.constancia}</small></b><small>manutenção do desempenho até o fim</small></div>
+  </div>
+  <h2>Indicadores</h2>
+  <div class="metricas">
+    <div><b>${g.itens}</b><small>contêineres conferidos em ${fmtMin(r.config.blocos * r.config.segundosPorBloco)}</small></div>
+    <div><b>${pct(g.precisao)}</b><small>precisão (${g.corretos} corretos)</small></div>
+    <div><b>${num(g.produtividade, 2)}</b><small>corretos por minuto</small></div>
+    <div><b>${num(g.tempoMedianoAcerto / 1000, 1)} s</b><small>tempo mediano por acerto</small></div>
+    <div><b style="color:${g.naoDetectadas ? '#d64545' : 'inherit'}">${g.naoDetectadas}</b><small>divergências não detectadas (de ${g.divergencias}) · erro crítico</small></div>
+    <div><b>${g.falsosAlarmes}</b><small>falsos alarmes (barrou contêiner certo)</small></div>
+    <div><b>${g.campoErrado}</b><small>viu divergência no campo errado</small></div>
+    <div><b>${g.omissoes} / ${g.antecipacoes}</b><small>sem resposta no tempo / respostas rápidas demais</small></div>
+  </div>
+  <h2>Fadiga: desempenho ao longo da prova</h2>
+  ${grafico(r)}
+  <table class="tab"><tr><th>Bloco</th><th>Minutos</th><th>Contêineres</th><th>Precisão</th><th>Corretos/min</th><th>Tempo mediano</th><th>Não detectadas</th><th>Falsos alarmes</th><th>Sem resposta</th></tr>
+  ${r.blocos.map((b, i) => `<tr><td>${i + 1}</td><td>${num(i * minB, 1)}–${num((i + 1) * minB, 1)}</td><td>${b.itens}</td><td>${pct(b.precisao)}</td><td>${num(b.produtividade, 2)}</td><td>${num(b.tempoMedianoAcerto / 1000, 1)} s</td><td>${b.naoDetectadas}</td><td>${b.falsosAlarmes}</td><td>${b.omissoes}</td></tr>`).join('')}
+  </table>
+  <p>Início da prova × final da prova: precisão ${seta(r.quedaPrecisao)}, produtividade ${seta(r.quedaProdutividade)}, tempo de resposta ${r.aumentoTempo > 0.001 ? '<span style="color:#d64545">▲ ' + pct(r.aumentoTempo) + ' mais lento</span>' : '<span style="color:#2e9e5b">estável ou mais rápido</span>'}.</p>
+  <h2>Divergências por tipo de dado</h2>
+  <table class="tab"><tr><th>Dado</th><th>Divergências apresentadas</th><th>Não identificadas corretamente</th></tr>
+  ${r.porCampo.map(c => `<tr><td>${c.campo}</td><td>${c.total}</td><td>${c.perdidas}${c.total ? ' (' + pct(c.perdidas / c.total) + ')' : ''}</td></tr>`).join('')}</table>
+  <h2>Pontos de atenção</h2>
+  ${r.alertas.length ? r.alertas.map(a => `<div class="alerta">${esc(a)}</div>`).join('') : '<div class="okmsg">Nenhum ponto de atenção.</div>'}
+  <h2>Como a nota é calculada</h2>
+  <p style="font-size:14px;color:var(--cinza)">Precisão (${CONFIG.pesos.precisao} pts): corretos ÷ (contêineres + divergências não detectadas); ${pct(CONFIG.referencia.precisaoMin)} = 0 pts e ${pct(CONFIG.referencia.precisaoMax)} ou mais = pontuação cheia.
+  Tempo de resposta (${CONFIG.pesos.rapidez} pts): cada acerto vale mais quanto mais rápido for, de forma proporcional: em ${CONFIG.referencia.rapidoSeg} s ou menos vale o máximo e no limite de ${r.config.limitePorItem} s vale zero (um acerto em 22 s vale mais que um em 23 s); o resultado é a média dos acertos.
+  Produtividade (${CONFIG.pesos.produtividade} pts): contêineres corretos por minuto; ${CONFIG.referencia.prodMin}/min = 0 pts e ${CONFIG.referencia.prodMax}/min ou mais = cheia.
+  Constância (${CONFIG.pesos.constancia} pts): compara o primeiro e o último terço da prova; queda média de ${pct(CONFIG.referencia.quedaMax)} ou mais = 0 pts.
+  Tempo de resposta, produtividade e constância só pontuam integralmente com precisão de ${pct(CONFIG.referencia.qualidadeMax)} ou mais (abaixo de ${pct(CONFIG.referencia.qualidadeMin)} não pontuam), para que rapidez sem cuidado não seja premiada.
+  Respostas abaixo de ${CONFIG.antecipacaoMs} ms contam como erro. Dispositivo: ${esc(r.dispositivo)}.</p>
+  <p style="font-size:13px;color:var(--cinza)">Prova prática (amostra de trabalho) da atividade de conferência. Não é um teste psicológico e deve ser usada junto com as demais etapas da seleção.</p>`;
+  $('#rVoltar').onclick = abrirLista;
+  $('#rImp').onclick = () => window.print();
+  $('#rCsv').onclick = () => {
+    const cab = ['n', 'bloco', 'inicio_s', 'divergente', 'campo', 'resposta', 'correto', 'erro', 'rt'];
+    baixarCsv(`respostas_${r.candidato.nome.replace(/\W+/g, '_')}_${r.id}.csv`,
+      [['item', 'bloco', 'início (s)', 'tinha divergência', 'campo divergente', 'resposta', 'correto', 'tipo de erro', 'tempo (ms)'],
+       ...r.itens.map(i => cab.map(k => k === 'bloco' ? i.bloco + 1 : typeof i[k] === 'boolean' ? (i[k] ? 'sim' : 'não') : i[k]))]);
+  };
+  mostrar('sRel');
+}
+
+// abre direto a área do avaliador com ?avaliador
+if (PARAMS.has('avaliador')) { S.voltar = 'sIdent'; mostrar('sPin'); }
+</script>
+</body>
+</html>
